@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIME List Curator Agent - Architecture Design Document</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --time-red: #E90606;
+            --time-dark: #1A1A1A;
+            --time-gray: #6B6B6B;
+            --time-light: #F5F5F5;
+            --time-border: #E0E0E0;
+            --time-bg: #FFFFFF;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--time-dark);
+            background: var(--time-bg);
+            line-height: 1.7;
+            font-size: 16px;
+        }
+
+        /* Header */
+        header {
+            border-bottom: 1px solid var(--time-border);
+            padding: 20px 0;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            background: var(--time-bg);
+            z-index: 100;
+        }
+
+        .time-logo {
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+            font-size: 52px;
+            color: var(--time-red);
+            letter-spacing: -2px;
+            line-height: 1;
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            padding: 16px 0 0;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        nav a {
+            color: var(--time-dark);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--time-red);
+        }
+
+        /* Hero */
+        .hero {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 80px 24px 60px;
+            text-align: center;
+            border-bottom: 1px solid var(--time-border);
+        }
+
+        .hero-label {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--time-red);
+            margin-bottom: 24px;
+        }
+
+        .hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 56px;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            letter-spacing: -1px;
+        }
+
+        .hero .subtitle {
+            font-size: 20px;
+            color: var(--time-gray);
+            font-weight: 300;
+            max-width: 640px;
+            margin: 0 auto 32px;
+            line-height: 1.6;
+        }
+
+        .hero-meta {
+            font-size: 14px;
+            color: var(--time-gray);
+        }
+
+        .hero-meta strong {
+            color: var(--time-dark);
+            font-weight: 500;
+        }
+
+        /* Content */
+        .content {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .section {
+            padding: 60px 0;
+            border-bottom: 1px solid var(--time-border);
+        }
+
+        .section:last-child {
+            border-bottom: none;
+        }
+
+        .section-number {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--time-red);
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 36px;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 24px;
+            letter-spacing: -0.5px;
+        }
+
+        h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            margin: 40px 0 16px;
+            line-height: 1.3;
+        }
+
+        h4 {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin: 32px 0 12px;
+            color: var(--time-dark);
+        }
+
+        p {
+            margin-bottom: 16px;
+            color: #333;
+        }
+
+        /* Pullquote */
+        .pullquote {
+            border-left: 4px solid var(--time-red);
+            padding: 24px 32px;
+            margin: 40px 0;
+            background: var(--time-light);
+        }
+
+        .pullquote p {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-style: italic;
+            line-height: 1.5;
+            color: var(--time-dark);
+            margin: 0;
+        }
+
+        /* Agent Cards */
+        .agent-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 32px 0;
+        }
+
+        .agent-card {
+            border: 1px solid var(--time-border);
+            padding: 28px;
+            transition: border-color 0.2s;
+        }
+
+        .agent-card:hover {
+            border-color: var(--time-red);
+        }
+
+        .agent-card .agent-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .agent-card .agent-service {
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--time-red);
+            margin-bottom: 12px;
+        }
+
+        .agent-card p {
+            font-size: 14px;
+            color: var(--time-gray);
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        /* Full-width agent card */
+        .agent-card.full {
+            grid-column: 1 / -1;
+        }
+
+        /* Architecture Diagram */
+        .arch-diagram {
+            background: var(--time-dark);
+            color: #fff;
+            padding: 48px;
+            margin: 40px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+            overflow-x: auto;
+            border-left: 4px solid var(--time-red);
+        }
+
+        .arch-diagram .phase-label {
+            color: var(--time-red);
+            font-weight: 500;
+        }
+
+        .arch-diagram .service {
+            color: #8BB4E0;
+        }
+
+        .arch-diagram .arrow {
+            color: #666;
+        }
+
+        .arch-diagram .data {
+            color: #A8D5A2;
+        }
+
+        /* Code blocks */
+        pre {
+            background: var(--time-dark);
+            color: #E0E0E0;
+            padding: 32px;
+            margin: 24px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            overflow-x: auto;
+            border-left: 4px solid var(--time-red);
+        }
+
+        pre .keyword { color: #FF6B6B; }
+        pre .string { color: #A8D5A2; }
+        pre .comment { color: #666; }
+        pre .type { color: #8BB4E0; }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 14px;
+        }
+
+        thead {
+            border-bottom: 2px solid var(--time-dark);
+        }
+
+        th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--time-gray);
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--time-border);
+            vertical-align: top;
+        }
+
+        td:first-child {
+            font-weight: 500;
+            color: var(--time-dark);
+        }
+
+        /* Score badge */
+        .score-dims {
+            display: flex;
+            gap: 12px;
+            margin: 24px 0;
+            flex-wrap: wrap;
+        }
+
+        .score-dim {
+            background: var(--time-light);
+            border: 1px solid var(--time-border);
+            padding: 16px 20px;
+            flex: 1;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .score-dim .dim-name {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--time-gray);
+            margin-bottom: 4px;
+        }
+
+        .score-dim .dim-desc {
+            font-family: 'Playfair Display', serif;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        /* Dossier example */
+        .dossier-example {
+            border: 2px solid var(--time-dark);
+            padding: 32px;
+            margin: 32px 0;
+        }
+
+        .dossier-example .dossier-header {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--time-red);
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--time-border);
+        }
+
+        .dossier-example blockquote {
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            font-style: italic;
+            line-height: 1.6;
+            color: var(--time-dark);
+            margin: 16px 0;
+        }
+
+        /* Phase timeline */
+        .timeline {
+            margin: 40px 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 24px;
+            padding: 32px 0;
+            border-bottom: 1px solid var(--time-border);
+        }
+
+        .timeline-item:last-child {
+            border-bottom: none;
+        }
+
+        .timeline-phase {
+            flex-shrink: 0;
+            width: 80px;
+            text-align: center;
+        }
+
+        .timeline-phase .phase-num {
+            font-family: 'Playfair Display', serif;
+            font-size: 36px;
+            font-weight: 900;
+            color: var(--time-red);
+            line-height: 1;
+        }
+
+        .timeline-phase .phase-weeks {
+            font-size: 12px;
+            color: var(--time-gray);
+            margin-top: 4px;
+        }
+
+        .timeline-body h4 {
+            margin-top: 0;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 18px;
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+        }
+
+        .timeline-body p {
+            font-size: 15px;
+        }
+
+        /* Lists */
+        ul {
+            padding-left: 20px;
+            margin: 12px 0 20px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            font-size: 15px;
+            color: #333;
+        }
+
+        li strong {
+            color: var(--time-dark);
+        }
+
+        /* Open questions */
+        .question-list {
+            list-style: none;
+            padding: 0;
+            counter-reset: question;
+        }
+
+        .question-list li {
+            counter-increment: question;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--time-border);
+            display: flex;
+            gap: 16px;
+            align-items: baseline;
+        }
+
+        .question-list li::before {
+            content: counter(question);
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--time-red);
+            flex-shrink: 0;
+            width: 28px;
+        }
+
+        /* Red divider */
+        .red-divider {
+            width: 60px;
+            height: 4px;
+            background: var(--time-red);
+            margin: 60px auto;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 60px 24px;
+            border-top: 1px solid var(--time-border);
+            margin-top: 60px;
+        }
+
+        footer .footer-logo {
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+            font-size: 32px;
+            color: var(--time-red);
+            letter-spacing: -1px;
+        }
+
+        footer p {
+            font-size: 13px;
+            color: var(--time-gray);
+            margin-top: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 36px; }
+            h2 { font-size: 28px; }
+            .agent-grid { grid-template-columns: 1fr; }
+            .arch-diagram { padding: 24px; font-size: 11px; }
+            nav { gap: 16px; font-size: 11px; }
+            .score-dims { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="time-logo">TIME</div>
+    <nav>
+        <a href="#overview" class="active">Overview</a>
+        <a href="#agents">Agents</a>
+        <a href="#vault">Knowledge Vault</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#alignment">Alignment</a>
+        <a href="#infrastructure">Infrastructure</a>
+    </nav>
+</header>
+
+<div class="hero">
+    <div class="hero-label">Architecture Design Document</div>
+    <h1>The List Curator Agent</h1>
+    <p class="subtitle">A production-grade multi-agent system that augments a century of editorial judgment with cognitive alignment on Vertex AI.</p>
+    <div class="hero-meta">
+        <strong>Version 0.1 (Draft)</strong> &middot; May 8, 2026 &middot; Data Piper LLC<br>
+        GCP Project: <code>time-ai-impact-agent</code> &middot; Region: <code>us-central1</code>
+    </div>
+</div>
+
+<div class="content">
+
+    <!-- Section 1: Overview -->
+    <div class="section" id="overview">
+        <div class="section-number">Section 01</div>
+        <h2>System Overview</h2>
+        <p>The TIME List Curator Agent is a multi-agent orchestration system that automates candidate discovery and scoring for TIME's 18+ annual editorial lists. The system augments human editorial judgment by learning the historically grounded "TIME voice" and applying it to identify, score, and present candidates for editorial review.</p>
+
+        <div class="pullquote">
+            <p>The AI does not merely find high-profile names. It finds names that embody the specific, historically grounded "TIME voice" for each list.</p>
+        </div>
+
+        <h3>Core Design Principles</h3>
+        <ul>
+            <li><strong>Human-in-the-loop:</strong> Editors retain final decision authority; the system accelerates research, not judgment</li>
+            <li><strong>Cognitive Alignment:</strong> AI outputs reflect TIME's editorial DNA, not generic ranking logic</li>
+            <li><strong>Continuous Learning:</strong> Every editorial override is a training signal that refines the system</li>
+            <li><strong>Transparency:</strong> Every recommendation includes a traceable "Editorial Why" narrative</li>
+        </ul>
+
+        <h3>Three-Phase Architecture</h3>
+        <div class="arch-diagram">
+<span class="phase-label">PHASE 1: DISCOVERY</span>          <span class="phase-label">PHASE 2: VERIFICATION</span>         <span class="phase-label">PHASE 3: REFINEMENT</span>
+
+<span class="service">Cloud Scheduler</span>                  <span class="service">Vector Search 2.0</span>              <span class="service">Google Sheets</span>
+    <span class="arrow">|</span>                                  <span class="arrow">|</span>                              <span class="arrow">|</span>
+<span class="service">Cloud Run</span> (3 Funnels)              <span class="service">Gemini Embedding 2</span>             <span class="service">Application Integration</span>
+    <span class="arrow">|</span>                                  <span class="arrow">|</span>                              <span class="arrow">|</span>
+<span class="service">Pub/Sub</span> <span class="data">raw-candidate-events</span>      <span class="service">BigQuery Graph</span> + <span class="service">Spanner</span>       <span class="service">Alignment Agent</span>
+    <span class="arrow">|</span>                                  <span class="arrow">|</span>                              <span class="arrow">|</span>
+<span class="service">Dataflow</span> (Enrichment)              <span class="service">Vertex AI RAG Engine</span>           <span class="service">Agent Engine Memory Bank</span>
+    <span class="arrow">|</span>                                  <span class="arrow">|</span>                              <span class="arrow">|</span>
+<span class="data">BQ: candidate_staging</span>              <span class="data">BQ: scored_candidates</span>          <span class="data">Updated Fingerprints</span>
+<span class="comment">(Long List)</span>                        <span class="comment">(Ranked + Dossiers)</span>            <span class="comment">(Smarter Next Cycle)</span>
+        </div>
+    </div>
+
+    <!-- Section 2: Agents -->
+    <div class="section" id="agents">
+        <div class="section-number">Section 02</div>
+        <h2>The Five Agents</h2>
+        <p>Each agent is a domain expert with its own GCP identity, IAM policies, and isolated failure boundaries. Agents communicate via the <strong>Agent-to-Agent (A2A) protocol</strong> (JSON-RPC 2.0 over HTTP/SSE), natively supported in Vertex AI Agent Builder.</p>
+
+        <div class="agent-grid">
+            <div class="agent-card full">
+                <div class="agent-name">Orchestrator Agent</div>
+                <div class="agent-service">Vertex AI Agent Engine (ADK) &middot; Gemini 3.1 Pro</div>
+                <p>The root agent. Accepts list curation requests from editors, decomposes them into sub-agent tasks, manages the pipeline state machine across Discovery, Verification, and Refinement phases, and aggregates results to the dashboard. Initializes each cycle by pulling the "List Persona" from the Knowledge Vault.</p>
+            </div>
+            <div class="agent-card">
+                <div class="agent-name">Knowledge Vault Agent</div>
+                <div class="agent-service">Vector Search 2.0 + BigQuery Graph</div>
+                <p>Maintains the "Editorial DNA" -- ingests, embeds, and retrieves the TIME voice. Stores 100 years of list-making logic as Semantic Fingerprints across a three-layer hybrid architecture.</p>
+            </div>
+            <div class="agent-card">
+                <div class="agent-name">Research Agent</div>
+                <div class="agent-service">Cloud Run + Pub/Sub + Dataflow</div>
+                <p>Executes the global data-gathering dragnet across three parallel funnels: Trusted News (authority), Cultural Resonance (social reach), and Internal Archives (historical context).</p>
+            </div>
+            <div class="agent-card">
+                <div class="agent-name">Classifier &amp; Recommender</div>
+                <div class="agent-service">Gemini 3.1 Pro + RAG Engine</div>
+                <p>Scores candidates against all 18+ list fingerprints simultaneously using hybrid RAG (dense semantic + BM25 keyword search) with Vertex AI Ranking API reranking. Generates Candidate Dossiers.</p>
+            </div>
+            <div class="agent-card">
+                <div class="agent-name">Active Alignment Agent</div>
+                <div class="agent-service">Agent Engine Memory Bank + Gemini 3.1 Pro</div>
+                <p>Monitors editor feedback, interrogates decisions via the "Asking Why" protocol, and updates the Knowledge Vault and Memory Bank in real-time. Prevents the system from becoming a black box.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 3: Knowledge Vault -->
+    <div class="section" id="vault">
+        <div class="section-number">Section 03</div>
+        <h2>The Knowledge Vault</h2>
+        <p>The nervous system of the project. It does not merely store text; it stores the logic of the TIME editorial board through a process called <strong>Semantic Fingerprinting</strong>. The Vault is implemented as a three-layer hybrid architecture.</p>
+
+        <h3>Layer 1: The Vector Database</h3>
+        <h4>The "Subconscious"</h4>
+        <p>All past TIME list entries -- honoree profiles, editorial blurbs, and internal notes -- are embedded using <strong>Gemini Embedding 2</strong>, Google's natively multimodal embedding model. It maps text, images, video, audio, and documents into a unified <strong>3072-dimensional</strong> vector space, enabling semantic retrieval across heterogeneous content types.</p>
+        <p>Deployed on <strong>Vertex AI Vector Search 2.0</strong> with auto-embeddings, zero-configuration hybrid search (semantic + keyword), and billion-scale indexing. Each of the 18+ lists gets a composite Semantic Fingerprint -- a cluster of embeddings representing the list's selection patterns, voice, and criteria.</p>
+
+        <h3>Layer 2: The Logic Graph</h3>
+        <h4>The "Conscious Rules"</h4>
+        <p>Encodes hard rules and soft relationships that define each list's "persona" -- categorical constraints that embeddings alone cannot capture. Implemented on <strong>BigQuery Graph</strong> (batch analytics) + <strong>Spanner Graph</strong> (real-time operational), sharing the same ISO GQL schema.</p>
+
+        <pre><span class="keyword">CREATE PROPERTY GRAPH</span> <span class="type">time_editorial_graph</span>
+  <span class="keyword">NODE TABLES</span> (
+    ListPersona <span class="keyword">KEY</span>(list_id),
+    Criterion <span class="keyword">KEY</span>(criterion_id),
+    Candidate <span class="keyword">KEY</span>(candidate_id),
+    HistoricalHonoree <span class="keyword">KEY</span>(honoree_id)
+  )
+  <span class="keyword">EDGE TABLES</span> (
+    ListRequiresCriterion
+      <span class="keyword">SOURCE KEY</span>(list_id) <span class="keyword">REFERENCES</span> <span class="type">ListPersona</span>
+      <span class="keyword">DEST KEY</span>(criterion_id) <span class="keyword">REFERENCES</span> <span class="type">Criterion</span>,
+    ListExcludesCriterion
+      <span class="keyword">SOURCE KEY</span>(list_id) <span class="keyword">REFERENCES</span> <span class="type">ListPersona</span>
+      <span class="keyword">DEST KEY</span>(criterion_id) <span class="keyword">REFERENCES</span> <span class="type">Criterion</span>,
+    CandidateExhibits
+      <span class="keyword">SOURCE KEY</span>(candidate_id) <span class="keyword">REFERENCES</span> <span class="type">Candidate</span>
+      <span class="keyword">DEST KEY</span>(criterion_id) <span class="keyword">REFERENCES</span> <span class="type">Criterion</span>,
+    HonoreeSetPrecedent
+      <span class="keyword">SOURCE KEY</span>(honoree_id) <span class="keyword">REFERENCES</span> <span class="type">HistoricalHonoree</span>
+      <span class="keyword">DEST KEY</span>(list_id) <span class="keyword">REFERENCES</span> <span class="type">ListPersona</span>
+  );</pre>
+
+        <h3>Layer 3: The Profile Store</h3>
+        <h4>The "Memory"</h4>
+        <p>Holds the structured history of every candidate ever evaluated: past winners, past rejects, the specific "Why" blurbs, and the editor notes associated with each decision. <strong>BigQuery</strong> for analytical batch processing; <strong>AlloyDB</strong> for transactional, low-latency reads during live curation sessions.</p>
+
+        <h3>Dynamic Persona Prompt</h3>
+        <p>At the start of each curation cycle, the Knowledge Vault synthesizes a <strong>Dynamic Persona Prompt</strong> by combining outputs from all three layers. This prompt is injected into every subsequent Gemini 3.1 Pro call, grounding the model in the specific editorial identity of the target list.</p>
+
+        <div class="dossier-example">
+            <div class="dossier-header">Example Synthesized Persona Prompt (Internal)</div>
+            <blockquote>"I am curating 'TIME 100 Next' for the 2026 cycle. Based on the 2024 and 2025 cohorts retrieved from the Vector Database, the 'Voice' prioritizes 'Disruption' over 'Status.' The Logic Graph enforces that candidates must have achieved their primary milestone within the last 3 years. I will ignore candidates whose primary impact is wealth-based and prioritize those whose impact is based on a specific, recent milestone."</blockquote>
+        </div>
+    </div>
+
+    <!-- Section 4: Pipeline -->
+    <div class="section" id="pipeline">
+        <div class="section-number">Section 04</div>
+        <h2>The Research Pipeline</h2>
+        <p>The Research Agents execute a multi-phase intelligence synthesis pipeline, moving beyond simple search to audit impact against the prestige of the TIME brand.</p>
+
+        <h3>Three Parallel Funnels</h3>
+
+        <h4>Funnel A: Trusted News (Authority)</h4>
+        <p>Crawls verified partners and high-authority outlets (AP, Reuters, WSJ, ESPN, The Lancet) using Vertex AI Search grounding connector and Cloud API Registry. Prioritizes "Impact Events" -- a CEO launching a global initiative, an athlete changing league policy, a scientist publishing a field-altering paper. Uses <strong>Gemini 3.1 Flash-Lite</strong> for high-volume extraction.</p>
+
+        <h4>Funnel B: Cultural Resonance (Reach)</h4>
+        <p>Scans social media and digital discourse for Sentiment Shifts and Top-Down Influence. Uses Gemini 3.1 Flash-Lite for high-throughput, low-latency extraction. Dataflow streaming pipeline for real-time signal processing.</p>
+
+        <h4>Funnel C: Internal Archive (Context)</h4>
+        <p>Queries the Profile Store in BigQuery for previous "Long Lists" and "Year-Over-Year" rejects to identify candidates who have finally reached their "tipping point."</p>
+
+        <h3>Signal vs. Noise Filtering</h3>
+        <p>The Dataflow enrichment pipeline applies a multi-dimensional Quality Score to each candidate event:</p>
+        <ul>
+            <li><strong>Source Weighting:</strong> Peer-reviewed journals and major investigative outlets weighted 10x higher than social media. Weights stored in the Logic Graph and adjustable via editor feedback.</li>
+            <li><strong>Controversy Audit:</strong> Gemini 3.1 Pro performs a structured analysis of each candidate's public record. Flagged candidates are routed to an "Editorial Review" queue with a risk summary.</li>
+            <li><strong>Diversity Constraint Check:</strong> Monitors industry and geographic distribution in real-time. If the list skews beyond thresholds, the Research Agent automatically broadens its search scope.</li>
+        </ul>
+
+        <h3>Classification &amp; Scoring</h3>
+        <p>The Classifier uses the <strong>Vertex AI RAG Engine</strong> with:</p>
+        <ul>
+            <li><strong>Hybrid Search:</strong> Dense semantic (Gemini Embedding 2) + sparse keyword (BM25)</li>
+            <li><strong>Reranking:</strong> Vertex AI Ranking API reranks top-20 to final top-5 per list using a cross-encoder model</li>
+            <li><strong>Multi-Corpus Architecture:</strong> Separate RAG corpora per list to prevent cross-contamination of editorial voice</li>
+        </ul>
+
+        <h3>Scoring Dimensions</h3>
+        <div class="score-dims">
+            <div class="score-dim">
+                <div class="dim-name">Gravity</div>
+                <div class="dim-desc">1 - 10</div>
+                <p style="font-size:12px;color:var(--time-gray);margin:4px 0 0">Institutional weight and legacy impact</p>
+            </div>
+            <div class="score-dim">
+                <div class="dim-name">Velocity</div>
+                <div class="dim-desc">1 - 10</div>
+                <p style="font-size:12px;color:var(--time-gray);margin:4px 0 0">Speed and momentum of recent impact</p>
+            </div>
+            <div class="score-dim">
+                <div class="dim-name">Alignment</div>
+                <div class="dim-desc">1 - 10</div>
+                <p style="font-size:12px;color:var(--time-gray);margin:4px 0 0">Fit with the list's Semantic Fingerprint</p>
+            </div>
+            <div class="score-dim">
+                <div class="dim-name">Risk</div>
+                <div class="dim-desc">1 - 10</div>
+                <p style="font-size:12px;color:var(--time-gray);margin:4px 0 0">Controversy and brand safety exposure</p>
+            </div>
+        </div>
+
+        <h3>The Candidate Dossier</h3>
+        <p>For every candidate that passes the classification threshold, Gemini 3.1 Pro synthesizes a complete dossier with three components:</p>
+
+        <div class="dossier-example">
+            <div class="dossier-header">Sample Candidate Dossier</div>
+            <h4 style="margin-top:0">1. Impact Score Matrix</h4>
+            <p>Gravity: 6/10 &middot; Velocity: 9/10 &middot; Alignment: 8/10 &middot; Risk: 3/10</p>
+            <p style="font-size:14px;color:var(--time-gray)">Each score accompanied by a one-sentence AI reasoning statement derived from the Logic Graph match.</p>
+
+            <h4>2. The Editorial "Why" (Narrative Pitch)</h4>
+            <blockquote>"While Vance lacks legacy tenure, her breakthrough in carbon-free aviation fuels represents the exact 'Momentum' threshold defined in our list criteria. She mirrors the 2023 selection of [Past Honoree] but with a more pronounced focus on clean energy infrastructure. Her inclusion reinforces the list's mission to highlight those whose influence is currently peaking rather than those with historical legacy."</blockquote>
+
+            <h4>3. The Evidence Pack</h4>
+            <p style="font-size:14px;color:var(--time-gray)">A clickable bibliography of the 3-5 most important articles and data points that justify inclusion, sourced from the Trusted News Funnel and verified against the Profile Store.</p>
+        </div>
+
+        <h4>Migration Alerts</h4>
+        <p>If a candidate was originally scored for a "Next" list but their impact has scaled globally in the last 3 months (detected via the Velocity score exceeding a configurable threshold), the agent triggers a "Promotion Recommendation" to the main TIME 100 list.</p>
+    </div>
+
+    <!-- Section 5: Alignment -->
+    <div class="section" id="alignment">
+        <div class="section-number">Section 05</div>
+        <h2>The Active Alignment Loop</h2>
+        <p>The most critical component. The Active Alignment Agent ensures the "TIME Voice" evolves continuously based on real-time editorial decisions, preventing the system from becoming a black box by interrogating every override.</p>
+
+        <h3>The "Asking Why" Protocol</h3>
+        <p>The agent monitors the "Editor Feedback Loop" column in the Live Research Dashboard (Google Sheets integration via <strong>Application Integration</strong> connectors). When an editor enters a value that contradicts the agent's scoring:</p>
+
+        <ol style="padding-left: 20px; margin: 16px 0;">
+            <li style="margin-bottom: 16px;"><strong>Contradiction Detection:</strong> The agent detects a mismatch (e.g., a candidate with a 9/10 Velocity score is marked "Rejected").</li>
+            <li style="margin-bottom: 16px;"><strong>Interrogation Prompt:</strong> A structured question surfaces in the dashboard sidebar:
+                <div class="pullquote" style="margin: 16px 0;">
+                    <p style="font-size: 16px;">"I categorized [Candidate] as 'TIME 100 Next' based on their recent climate breakthrough (Velocity: 9/10). You have marked them as Rejected. Was this because of: (a) industry fit, (b) lack of recent milestones, (c) a shift in the list's tone, or (d) other?"</p>
+                </div>
+            </li>
+            <li><strong>Weight Adjustment:</strong> The editor's response is processed by Gemini 3.1 Pro, which extracts the semantic intent and updates criterion weights in the Logic Graph and Memory Bank.</li>
+        </ol>
+
+        <h3>Memory Management</h3>
+        <p>The <strong>Vertex AI Agent Engine Memory Bank</strong> provides long-term, identity-scoped memory for the Active Alignment Agent. It stores:</p>
+        <ul>
+            <li>Editor-specific preferences and recurring feedback patterns</li>
+            <li>List-specific "Brand Safety" rules learned from past rejections</li>
+            <li>Cycle-over-cycle refinements to the Dynamic Persona Prompt</li>
+        </ul>
+        <p>Short-term session context is managed by <strong>Agent Engine Sessions</strong>; long-term cross-cycle memory is persisted in the Memory Bank.</p>
+    </div>
+
+    <!-- Section 6: Infrastructure -->
+    <div class="section" id="infrastructure">
+        <div class="section-number">Section 06</div>
+        <h2>Infrastructure &amp; Security</h2>
+
+        <h3>Technology Stack</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Technology</th>
+                    <th>Version</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Primary LLM</td>
+                    <td>Gemini 3.1 Pro on Vertex AI</td>
+                    <td><code>gemini-3.1-pro-preview</code></td>
+                </tr>
+                <tr>
+                    <td>Secondary LLM</td>
+                    <td>Gemini 3.1 Flash-Lite on Vertex AI</td>
+                    <td><code>gemini-3.1-flash-lite</code></td>
+                </tr>
+                <tr>
+                    <td>Embedding Model</td>
+                    <td>Gemini Embedding 2</td>
+                    <td><code>gemini-embedding-2</code></td>
+                </tr>
+                <tr>
+                    <td>Agent Framework</td>
+                    <td>Google Agent Development Kit (ADK)</td>
+                    <td>Open-source, Python</td>
+                </tr>
+                <tr>
+                    <td>Agent Runtime</td>
+                    <td>Vertex AI Agent Engine</td>
+                    <td>Managed, GCP</td>
+                </tr>
+                <tr>
+                    <td>Agent Communication</td>
+                    <td>Agent-to-Agent (A2A) Protocol</td>
+                    <td>v1.0 (Linux Foundation)</td>
+                </tr>
+                <tr>
+                    <td>Vector Database</td>
+                    <td>Vertex AI Vector Search 2.0</td>
+                    <td>GA (Jan 2026)</td>
+                </tr>
+                <tr>
+                    <td>RAG Engine</td>
+                    <td>Vertex AI RAG Engine</td>
+                    <td>Managed, GCP</td>
+                </tr>
+                <tr>
+                    <td>Knowledge Graph</td>
+                    <td>BigQuery Graph + Spanner Graph</td>
+                    <td>Preview (Apr 2026)</td>
+                </tr>
+                <tr>
+                    <td>Analytical Store</td>
+                    <td>BigQuery</td>
+                    <td>Serverless, GCP</td>
+                </tr>
+                <tr>
+                    <td>Transactional Store</td>
+                    <td>AlloyDB</td>
+                    <td>Managed PostgreSQL</td>
+                </tr>
+                <tr>
+                    <td>Long-Term Memory</td>
+                    <td>Agent Engine Memory Bank</td>
+                    <td>Managed, GCP</td>
+                </tr>
+                <tr>
+                    <td>Data Pipeline</td>
+                    <td>Cloud Pub/Sub + Dataflow</td>
+                    <td>Managed, GCP</td>
+                </tr>
+                <tr>
+                    <td>Serverless Compute</td>
+                    <td>Cloud Run</td>
+                    <td>Managed, GCP</td>
+                </tr>
+                <tr>
+                    <td>Workflow Orchestration</td>
+                    <td>Cloud Workflows</td>
+                    <td>Managed, GCP</td>
+                </tr>
+                <tr>
+                    <td>Enterprise Integration</td>
+                    <td>Application Integration + Connectors</td>
+                    <td>Managed, GCP</td>
+                </tr>
+                <tr>
+                    <td>Security</td>
+                    <td>Agent Engine Threat Detection + Secret Manager + IAM</td>
+                    <td>Managed, GCP</td>
+                </tr>
+                <tr>
+                    <td>Observability</td>
+                    <td>Cloud Trace + Cloud Monitoring + Cloud Logging</td>
+                    <td>Managed, GCP</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>GCP APIs Required</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Service</th>
+                    <th>API to Enable</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Vertex AI</td><td><code>aiplatform.googleapis.com</code></td></tr>
+                <tr><td>BigQuery</td><td><code>bigquery.googleapis.com</code></td></tr>
+                <tr><td>Cloud Run</td><td><code>run.googleapis.com</code></td></tr>
+                <tr><td>Pub/Sub</td><td><code>pubsub.googleapis.com</code></td></tr>
+                <tr><td>Dataflow</td><td><code>dataflow.googleapis.com</code></td></tr>
+                <tr><td>Cloud Storage</td><td><code>storage.googleapis.com</code></td></tr>
+                <tr><td>AlloyDB</td><td><code>alloydb.googleapis.com</code></td></tr>
+                <tr><td>Spanner</td><td><code>spanner.googleapis.com</code></td></tr>
+                <tr><td>Sheets API</td><td><code>sheets.googleapis.com</code></td></tr>
+                <tr><td>Cloud Scheduler</td><td><code>cloudscheduler.googleapis.com</code></td></tr>
+                <tr><td>Secret Manager</td><td><code>secretmanager.googleapis.com</code></td></tr>
+                <tr><td>Cloud Trace</td><td><code>cloudtrace.googleapis.com</code></td></tr>
+            </tbody>
+        </table>
+
+        <h3>Security &amp; Governance</h3>
+        <ul>
+            <li><strong>Agent Identity:</strong> Each agent provisioned with a unique Google Cloud identity via Vertex AI Agent Engine Agent Identity, enabling fine-grained IAM policies per agent</li>
+            <li><strong>Threat Detection:</strong> Agent Engine Threat Detection (Security Command Center) monitors for prompt injection attacks from external data sources</li>
+            <li><strong>Observability:</strong> Full end-to-end tracing via Google Cloud Trace with OpenTelemetry instrumentation. Every agent decision, tool call, and memory update is logged</li>
+            <li><strong>Secret Management:</strong> All API keys, database credentials, and external service tokens stored in Google Cloud Secret Manager</li>
+        </ul>
+    </div>
+
+    <!-- Section 7: Open Questions -->
+    <div class="section">
+        <div class="section-number">Section 07</div>
+        <h2>Open Questions for Kickoff</h2>
+
+        <ol class="question-list">
+            <li><strong>Historical data format:</strong> What format are the archives in? PDFs, spreadsheets, CMS exports?</li>
+            <li><strong>News API sources:</strong> Does TIME have existing subscriptions to news APIs, or should we source our own?</li>
+            <li><strong>Social media scope:</strong> Which platforms matter most? X, LinkedIn, TikTok, Instagram?</li>
+            <li><strong>List prioritization:</strong> Which 2-3 lists should we pilot with first?</li>
+            <li><strong>Editor workflow:</strong> How do editors currently collaborate on lists? Shared docs, email, internal tools?</li>
+            <li><strong>Brand Safety rules:</strong> Are there documented guidelines we can encode, or do we extract them from editorial feedback?</li>
+            <li><strong>Rejection data:</strong> Do historical records include who was considered but not selected?</li>
+        </ol>
+    </div>
+
+    <div class="red-divider"></div>
+
+    <!-- Workflow Summary -->
+    <div class="section">
+        <div class="section-number">Section 08</div>
+        <h2>Implementation Timeline</h2>
+
+        <div class="timeline">
+            <div class="timeline-item">
+                <div class="timeline-phase">
+                    <div class="phase-num">01</div>
+                    <div class="phase-weeks">Weeks 1-2</div>
+                </div>
+                <div class="timeline-body">
+                    <h4>Discovery &amp; Knowledge Vault Buildout</h4>
+                    <p>GCP environment setup, API enablement, and Knowledge Vault ingestion. Ingest historical list data into Vector Search 2.0 with Gemini Embedding 2. Create Voice Vectors and initial Semantic Fingerprints.</p>
+                    <p><strong>Deliverable:</strong> Knowledge Vault Prototype + Persona Prompting logic</p>
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-phase">
+                    <div class="phase-num">02</div>
+                    <div class="phase-weeks">Weeks 3-5</div>
+                </div>
+                <div class="timeline-body">
+                    <h4>Research &amp; Classification Integration</h4>
+                    <p>Setup of Global Dragnet (Cloud Run/Dataflow) and RAG Engine. Implementation of the three ingestion funnels, Signal vs. Noise filtering, and multi-list scoring via the Classifier Agent.</p>
+                    <p><strong>Deliverable:</strong> Alpha List Generator (Scored Long-Lists with Candidate Dossiers)</p>
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-phase">
+                    <div class="phase-num">03</div>
+                    <div class="phase-weeks">Weeks 6-8</div>
+                </div>
+                <div class="timeline-body">
+                    <h4>Active Alignment &amp; Production Readiness</h4>
+                    <p>Integration of the "Asking Why" feedback loop via Google Sheets + Application Integration. Final tuning of the Voice Synthesis agent and Dynamic Persona Prompts. Production hardening with observability and threat detection.</p>
+                    <p><strong>Deliverable:</strong> Final Pilot System + Production Roadmap</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    <div class="footer-logo">TIME</div>
+    <p>List Curator Agent &middot; Architecture Design Document v0.1<br>Data Piper LLC &middot; Confidential - Engineering Use Only</p>
+</footer>
+
+</body>
+</html>
